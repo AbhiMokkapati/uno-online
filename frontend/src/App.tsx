@@ -9,7 +9,7 @@ function App() {
 
   return (
     <div className="app">
-      {game.error && <div className="app__toast">{game.error}</div>}
+      {game.error && <div className="app__toast" role="alert">{game.error}</div>}
 
       {game.phase === 'home' && <Home onCreate={game.createRoom} onJoin={game.joinRoom} />}
 
