@@ -7,6 +7,7 @@ const STORAGE_KEY = 'uno-session';
 interface StoredSession {
   code: string;
   playerId: string;
+  token: string;
   name: string;
 }
 
@@ -65,7 +66,7 @@ export function useGame() {
 
     const stored = loadSession();
     if (stored) {
-      socket.emit('rejoin_room', { code: stored.code, playerId: stored.playerId }, (res: { ok: boolean; error?: string }) => {
+      socket.emit('rejoin_room', { code: stored.code, playerId: stored.playerId, token: stored.token }, (res: { ok: boolean; error?: string }) => {
         if (res.ok) {
           setCode(stored.code);
           setPlayerId(stored.playerId);
@@ -91,7 +92,7 @@ export function useGame() {
       if (res.ok) {
         setCode(res.code);
         setPlayerId(res.playerId);
-        saveSession({ code: res.code, playerId: res.playerId, name });
+        saveSession({ code: res.code, playerId: res.playerId, token: res.token, name });
         setPhase('lobby');
       } else {
         setError(res.error);
@@ -106,7 +107,7 @@ export function useGame() {
       if (res.ok) {
         setCode(upper);
         setPlayerId(res.playerId);
-        saveSession({ code: upper, playerId: res.playerId, name });
+        saveSession({ code: upper, playerId: res.playerId, token: res.token, name });
         setPhase('lobby');
       } else {
         setError(res.error);

@@ -347,6 +347,7 @@ export class Game {
     if (this.status !== 'playing') return { ok: false, error: 'Game is not active' };
     if (this.currentPlayer.id !== playerId) return { ok: false, error: 'Not your turn' };
     const player = this.currentPlayer;
+    if (this.pendingDrawCount === 0 && this.hasDrawnThisTurn) return { ok: false, error: 'You already drew this turn' };
 
     if (this.pendingDrawCount > 0) {
       this.clearPendingDrawTimer();
@@ -391,6 +392,7 @@ export class Game {
 
   callUno(callerId: string): { ok: true; penalized?: string } | { ok: false; error: string } {
     const caller = this.players.find((p) => p.id === callerId);
+    if (this.status !== 'playing') return { ok: false, error: 'Game is not active' };
     if (!caller) return { ok: false, error: 'Player not in game' };
 
     if (caller.hand.length === 1 && !caller.saidUno) {
@@ -411,6 +413,7 @@ export class Game {
   }
 
   challengeDraw4(challengerId: string): { ok: true; success: boolean } | { ok: false; error: string } {
+    if (this.status !== 'playing') return { ok: false, error: 'Game is not active' };
     if (!this.pendingChallenge) return { ok: false, error: 'No challenge available' };
     if (this.currentPlayer.id !== challengerId) return { ok: false, error: 'Only the current player can challenge' };
 
