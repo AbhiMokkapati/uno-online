@@ -83,6 +83,7 @@ function broadcastRoom(code: string) {
 function broadcastGameState(code: string) {
   const room = rooms.getRoom(code);
   if (!room || !room.game) return;
+  room.game.syncTurnTimer();
   for (const p of room.players) {
     if (!p.socketId) continue;
     const payload = room.game.getStateForPlayer(p.id);
@@ -92,6 +93,12 @@ function broadcastGameState(code: string) {
     const winner = room.players.find((p) => p.id === room.game!.winnerId);
     io.to(code).emit('game_over', { winnerId: room.game.winnerId, winnerName: winner?.name ?? 'Unknown' });
   }
+}
+
+/** Connectivity changed mid-game: push fresh state (offline flags) and re-evaluate the skip timer. */
+function refreshLiveGame(code: string) {
+  const room = rooms.getRoom(code);
+  if (room?.game?.status === 'playing') broadcastGameState(code);
 }
 
 io.on('connection', (socket) => {
@@ -144,6 +151,7 @@ io.on('connection', (socket) => {
     socket.join(room.code);
     cb({ ok: true });
     broadcastRoom(room.code);
+    refreshLiveGame(room.code);
     if (room.game) {
       socket.emit('game_state', room.game.getStateForPlayer(player.id));
     }
@@ -253,6 +261,7 @@ io.on('connection', (socket) => {
     socket.leave(m.room.code);
     m.player.socketId = null;
     broadcastRoom(m.room.code);
+    refreshLiveGame(m.room.code);
   });
 
   // 'disconnecting' (not 'disconnect') is the event where socket.rooms is still populated.
@@ -265,6 +274,7 @@ io.on('connection', (socket) => {
         player.connected = false;
         player.socketId = null;
         broadcastRoom(code);
+        refreshLiveGame(code);
       }
     }
   });

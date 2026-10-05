@@ -3,6 +3,8 @@ import type { Card, Color, GameState, HouseRules, Player } from './types.js';
 
 const HAND_SIZE = 7;
 const STACK_DECISION_GRACE_MS = 6000;
+/** How long the game waits for a disconnected player to come back before skipping their turn. */
+export const DISCONNECT_SKIP_MS = 30_000;
 
 interface PendingChallenge {
   offenderId: string;
@@ -30,6 +32,8 @@ export class Game {
   /** Called whenever the game state changes on its own (e.g. a grace-period timeout resolving a draw), so the server can broadcast it. */
   onAutoUpdate: (() => void) | null = null;
   private pendingDrawTimer: ReturnType<typeof setTimeout> | null = null;
+  private turnTimer: ReturnType<typeof setTimeout> | null = null;
+  private turnTimerFor: string | null = null;
 
   constructor(players: Player[], houseRules: HouseRules) {
     this.players = players;
@@ -46,6 +50,48 @@ export class Game {
   /** Stop all timers so the game doesn't keep a Node process alive or fire after the room is gone. */
   destroy() {
     this.clearPendingDrawTimer();
+    this.clearTurnTimer();
+  }
+
+  private clearTurnTimer() {
+    if (this.turnTimer) clearTimeout(this.turnTimer);
+    this.turnTimer = null;
+    this.turnTimerFor = null;
+  }
+
+  /**
+   * Call after any state or connectivity change. If the player whose turn it is is offline, start a
+   * countdown and skip them when it expires; if they come back (or the turn moves on) it is cancelled.
+   * Idempotent: repeated calls for the same absent player keep the original deadline.
+   */
+  syncTurnTimer() {
+    const current = this.status === 'playing' ? this.currentPlayer : null;
+    const absent = current && !current.connected && this.players.some((p) => p.connected);
+    if (!current || !absent) return this.clearTurnTimer();
+    if (this.turnTimer && this.turnTimerFor === current.id) return;
+    this.clearTurnTimer();
+    this.turnTimerFor = current.id;
+    this.turnTimer = setTimeout(() => {
+      this.turnTimer = null;
+      this.turnTimerFor = null;
+      if (this.status !== 'playing' || this.currentPlayer.id !== current.id || current.connected) return;
+      this.skipAbsentPlayer();
+      this.onAutoUpdate?.();
+    }, DISCONNECT_SKIP_MS);
+  }
+
+  /** The offline player forfeits this turn (no penalty), but a pending +2/+4 still lands on them. */
+  private skipAbsentPlayer() {
+    const player = this.currentPlayer;
+    this.clearPendingDrawTimer();
+    if (this.pendingDrawCount > 0) {
+      this.applyPendingDrawToCurrentPlayer();
+    } else {
+      this.pendingChallenge = null;
+      this.pushLog(`${player.name} is offline and was skipped.`);
+      this.advanceTurn(1);
+    }
+    this.syncTurnTimer();
   }
 
   private pushLog(msg: string) {

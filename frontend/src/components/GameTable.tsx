@@ -86,7 +86,9 @@ export function GameTable({
           ? 'Game over'
           : isMyTurn
             ? "Your turn"
-            : `${currentPlayer?.name ?? '...'}'s turn`}
+            : currentPlayer && !currentPlayer.connected
+              ? `${currentPlayer.name} is offline, skipping soon`
+              : `${currentPlayer?.name ?? '...'}'s turn`}
       </div>
 
       {isMyTurn && gameState.pendingDrawCount > 0 && (

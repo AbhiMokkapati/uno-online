@@ -1,6 +1,6 @@
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { Game } from '../src/gameEngine.js';
+import { Game, DISCONNECT_SKIP_MS } from '../src/gameEngine.js';
 import { RoomManager } from '../src/RoomManager.js';
 import { DEFAULT_HOUSE_RULES } from '../src/types.js';
 import type { Card, Color, Player } from '../src/types.js';
@@ -113,4 +113,90 @@ test('lobby ghosts: disconnected players are dropped before a game starts', () =
   rooms.pruneDisconnected(room);
   assert.equal(room.players.length, 1);
   assert.equal(rooms.canStart(room), false);
+});
+
+// --- skip-on-disconnect ---------------------------------------------------
+
+function withFakeTimers(fn: () => void) {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  try {
+    fn();
+  } finally {
+    mock.timers.reset();
+  }
+}
+
+test('offline player on their turn is skipped after the grace period', () => {
+  withFakeTimers(() => {
+    const { game, players } = setup(3);
+    players[0].connected = false;
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS - 1);
+    assert.equal(game.currentPlayer.id, 'p0', 'still waiting inside the grace period');
+    mock.timers.tick(1);
+    assert.equal(game.currentPlayer.id, 'p1');
+    assert.equal(players[0].hand.length, 0, 'no penalty cards for being offline');
+  });
+});
+
+test('reconnecting inside the grace period cancels the skip', () => {
+  withFakeTimers(() => {
+    const { game, players } = setup(3);
+    players[0].connected = false;
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS - 1000);
+    players[0].connected = true;
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS);
+    assert.equal(game.currentPlayer.id, 'p0');
+  });
+});
+
+test('repeated syncs do not push the skip deadline back', () => {
+  withFakeTimers(() => {
+    const { game, players } = setup(3);
+    players[0].connected = false;
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS - 1000);
+    game.syncTurnTimer();
+    mock.timers.tick(1000);
+    assert.equal(game.currentPlayer.id, 'p1');
+  });
+});
+
+test('consecutive offline players are each skipped in turn', () => {
+  withFakeTimers(() => {
+    const { game, players } = setup(4);
+    players[0].connected = false;
+    players[1].connected = false;
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS);
+    assert.equal(game.currentPlayer.id, 'p1');
+    mock.timers.tick(DISCONNECT_SKIP_MS);
+    assert.equal(game.currentPlayer.id, 'p2');
+  });
+});
+
+test('a pending +2 still lands on an offline player when they are skipped', () => {
+  withFakeTimers(() => {
+    const { game, players } = setup(3, { stacking: true });
+    game.pendingDrawCount = 2;
+    game.pendingDrawType = 'draw2';
+    players[0].connected = false;
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS);
+    assert.equal(players[0].hand.length, 2);
+    assert.equal(game.pendingDrawCount, 0);
+    assert.equal(game.currentPlayer.id, 'p1');
+  });
+});
+
+test('no skip timer runs when every player is offline', () => {
+  withFakeTimers(() => {
+    const { game, players } = setup(2);
+    players.forEach((p) => (p.connected = false));
+    game.syncTurnTimer();
+    mock.timers.tick(DISCONNECT_SKIP_MS * 5);
+    assert.equal(game.currentPlayer.id, 'p0');
+  });
 });
