@@ -1,0 +1,71 @@
+.uno-card {
+  --w: 76px;
+  --h: 108px;
+  width: var(--w);
+  height: var(--h);
+  border-radius: 10px;
+  position: relative;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35), inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-family: var(--font-display, 'Segoe UI', system-ui, sans-serif);
+  font-weight: 700;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.uno-card--sm { --w: 52px; --h: 74px; }
+.uno-card--md { --w: 76px; --h: 108px; }
+.uno-card--lg { --w: 100px; --h: 142px; }
+
+.uno-card--red { background: linear-gradient(160deg, #f4433d, #c8241c); }
+.uno-card--yellow { background: linear-gradient(160deg, #ffd93d, #e0a800); }
+.uno-card--green { background: linear-gradient(160deg, #34c759, #1c8a3a); }
+.uno-card--blue { background: linear-gradient(160deg, #3d8bff, #1652b0); }
+.uno-card--wild { background: linear-gradient(135deg, #f4433d 0 25%, #ffd93d 25% 50%, #34c759 50% 75%, #3d8bff 75% 100%); }
+
+.uno-card__oval {
+  width: 68%;
+  height: 82%;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 50%;
+  transform: rotate(-25deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.uno-card__value {
+  transform: rotate(25deg);
+  font-size: calc(var(--h) * 0.32);
+  color: #1a1a1a;
+  -webkit-text-stroke: 1px rgba(0, 0, 0, 0.15);
+}
+
+.uno-card--red .uno-card__value { color: #d0261e; }
+.uno-card--yellow .uno-card__value { color: #b5860a; }
+.uno-card--green .uno-card__value { color: #1c8a3a; }
+.uno-card--blue .uno-card__value { color: #1652b0; }
+
+.uno-card__corner {
+  position: absolute;
+  font-size: calc(var(--h) * 0.15);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+.uno-card__corner--tl { top: 6px; left: 8px; }
+.uno-card__corner--br { bottom: 6px; right: 8px; transform: rotate(180deg); }
+
+.uno-card--back {
+  background: radial-gradient(circle at 50% 38%, #163f30, #0a2019 75%);
+  border: 3px solid var(--brass, #eee);
+}
+.uno-card__back-mark {
+  color: var(--brass-bright, #ffd93d);
+  font-style: italic;
+  font-size: calc(var(--h) * 0.2);
+  letter-spacing: 1px;
+  transform: rotate(-18deg);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+}

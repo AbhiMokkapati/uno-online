@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="4" y="4" width="56" height="56" rx="10" fill="#f4433d"/>
+  <ellipse cx="32" cy="32" rx="20" ry="24" fill="#ffffff" transform="rotate(-20 32 32)"/>
+  <text x="32" y="41" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="26" font-weight="800" fill="#d0261e">1</text>
+</svg>
