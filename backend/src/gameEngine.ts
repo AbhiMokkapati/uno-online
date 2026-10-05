@@ -6,8 +6,10 @@ const STACK_DECISION_GRACE_MS = 6000;
 
 interface PendingChallenge {
   offenderId: string;
-  prevColor: Color;
+  victimId: string;
+  prevColor: Color; // the colour in force before the wild4 was played
   offenderHandAtPlay: Card[]; // snapshot of hand *before* the wild4 was removed
+  victimDrawn: Card[]; // the 4 penalty cards, handed back if the challenge succeeds
 }
 
 export class Game {
@@ -65,6 +67,12 @@ export class Game {
     }
   }
 
+  /** Adds cards to a hand; any change to a hand invalidates a previously-called UNO. */
+  private giveCards(player: Player, cards: Card[]) {
+    player.hand.push(...cards);
+    player.saidUno = false;
+  }
+
   private drawCards(n: number): Card[] {
     this.reshuffleIfNeeded(n);
     const drawn = this.drawPile.splice(0, n);
@@ -109,7 +117,7 @@ export class Game {
       this.currentPlayerIndex = this.players.length - 1;
     } else if (starter.value === 'draw2') {
       const victim = this.players[0];
-      victim.hand.push(...this.drawCards(2));
+      this.giveCards(victim, this.drawCards(2));
       this.pushLog(`${victim.name} draws 2 from the starting card.`);
       this.advanceTurn(1);
     } else if (starter.value === 'wild') {
@@ -188,10 +196,12 @@ export class Game {
       this.currentPlayerIndex = this.players.findIndex((p) => p.id === playerId);
     }
 
+    const colorBeforePlay = this.currentColor;
     this.currentColor = card.color === 'wild' ? (chosenColor as Color) : card.color;
     this.pushLog(`${player.name} played ${card.color} ${card.value}${chosenColor ? ` (chose ${chosenColor})` : ''}.`);
 
-    if (player.hand.length !== 1) player.saidUno = false;
+    // UNO can only be called once the hand is already down to one card, so a play always starts unflagged.
+    player.saidUno = false;
 
     if (player.hand.length === 0) {
       this.status = 'finished';
@@ -200,7 +210,7 @@ export class Game {
       return { ok: true };
     }
 
-    this.applyCardEffect(card, playerId);
+    this.applyCardEffect(card, playerId, colorBeforePlay);
     this.autoResolveForcedDraws();
     return { ok: true };
   }
@@ -214,7 +224,7 @@ export class Game {
   private applyPendingDrawToCurrentPlayer() {
     const player = this.currentPlayer;
     const n = this.pendingDrawCount;
-    player.hand.push(...this.drawCards(n));
+    this.giveCards(player, this.drawCards(n));
     this.pushLog(`${player.name} draws ${n} automatically.`);
     this.pendingDrawCount = 0;
     this.pendingDrawType = null;
@@ -248,7 +258,7 @@ export class Game {
     }
   }
 
-  private applyCardEffect(card: Card, playerId: string) {
+  private applyCardEffect(card: Card, playerId: string, colorBeforePlay: Color) {
     const myIndex = this.players.findIndex((p) => p.id === playerId);
 
     switch (card.value) {
@@ -277,7 +287,7 @@ export class Game {
         } else {
           this.advanceTurn(1);
           const victim = this.currentPlayer;
-          victim.hand.push(...this.drawCards(2));
+          this.giveCards(victim, this.drawCards(2));
           this.pushLog(`${victim.name} draws 2.`);
           this.advanceTurn(1);
         }
@@ -291,17 +301,20 @@ export class Game {
           this.pendingDrawType = 'wild4';
           this.advanceTurn(1);
         } else {
+          this.advanceTurn(1);
+          const victim = this.currentPlayer;
+          const drawn = this.drawCards(4);
+          this.giveCards(victim, drawn);
+          this.pushLog(`${victim.name} draws 4.`);
           if (this.houseRules.challengeWildDraw4) {
             this.pendingChallenge = {
               offenderId: playerId,
-              prevColor: this.discardPile.length >= 2 ? this.discardPile[this.discardPile.length - 2].color : this.currentColor,
+              victimId: victim.id,
+              prevColor: colorBeforePlay,
               offenderHandAtPlay: [...offender.hand, card],
+              victimDrawn: drawn,
             };
           }
-          this.advanceTurn(1);
-          const victim = this.currentPlayer;
-          victim.hand.push(...this.drawCards(4));
-          this.pushLog(`${victim.name} draws 4.`);
           this.advanceTurn(1);
         }
         break;
@@ -314,6 +327,8 @@ export class Game {
           const a = this.players[myIndex];
           const b = this.players[nextIdx];
           [a.hand, b.hand] = [b.hand, a.hand];
+          a.saidUno = false;
+          b.saidUno = false;
           this.pushLog(`${a.name} and ${b.name} swap hands (7 rule).`);
           this.advanceTurn(1);
         } else {
@@ -328,6 +343,7 @@ export class Game {
           for (let i = 0; i < this.players.length; i++) {
             const fromIdx = this.direction === 1 ? (i + this.players.length - 1) % this.players.length : (i + 1) % this.players.length;
             this.players[i].hand = hands[fromIdx];
+            this.players[i].saidUno = false;
           }
           this.pushLog('Everyone rotates hands (0 rule).');
           this.advanceTurn(1);
@@ -348,6 +364,7 @@ export class Game {
     if (this.currentPlayer.id !== playerId) return { ok: false, error: 'Not your turn' };
     const player = this.currentPlayer;
     if (this.pendingDrawCount === 0 && this.hasDrawnThisTurn) return { ok: false, error: 'You already drew this turn' };
+    this.pendingChallenge = null;
 
     if (this.pendingDrawCount > 0) {
       this.clearPendingDrawTimer();
@@ -365,7 +382,7 @@ export class Game {
         const [c] = this.drawCards(1);
         if (!c) break;
         drawn.push(c);
-        player.hand.push(c);
+        this.giveCards(player, [c]);
         if (this.canPlayCard(c)) playable = c;
       }
       this.pushLog(`${player.name} drew ${drawn.length} card(s) until playable.`);
@@ -375,7 +392,7 @@ export class Game {
     }
 
     const [c] = this.drawCards(1);
-    if (c) player.hand.push(c);
+    if (c) this.giveCards(player, [c]);
     this.hasDrawnThisTurn = true;
     this.pushLog(`${player.name} draws a card.`);
     return { ok: true, drewCount: c ? 1 : 0 };
@@ -385,6 +402,7 @@ export class Game {
     if (this.status !== 'playing') return { ok: false, error: 'Game is not active' };
     if (this.currentPlayer.id !== playerId) return { ok: false, error: 'Not your turn' };
     if (!this.hasDrawnThisTurn) return { ok: false, error: 'Must draw before passing' };
+    this.pendingChallenge = null;
     this.pushLog(`${this.currentPlayer.name} passes.`);
     this.advanceTurn(1);
     return { ok: true };
@@ -403,8 +421,7 @@ export class Game {
 
     const target = this.players.find((p) => p.id !== callerId && p.hand.length === 1 && !p.saidUno);
     if (target) {
-      target.hand.push(...this.drawCards(2));
-      target.saidUno = true;
+      this.giveCards(target, this.drawCards(2));
       this.pushLog(`${caller.name} caught ${target.name} not saying UNO! ${target.name} draws 2.`);
       return { ok: true, penalized: target.id };
     }
@@ -412,29 +429,37 @@ export class Game {
     return { ok: false, error: 'No one to call out' };
   }
 
+  /**
+   * The wild +4 victim has already been dealt their 4 cards by the time they can challenge, and the
+   * turn has moved on to the next player. A successful challenge hands those cards back, makes the
+   * offender draw 4, and returns the turn to the victim; a failed one costs the victim 2 more cards.
+   */
   challengeDraw4(challengerId: string): { ok: true; success: boolean } | { ok: false; error: string } {
     if (this.status !== 'playing') return { ok: false, error: 'Game is not active' };
     if (!this.pendingChallenge) return { ok: false, error: 'No challenge available' };
-    if (this.currentPlayer.id !== challengerId) return { ok: false, error: 'Only the current player can challenge' };
+    if (this.pendingChallenge.victimId !== challengerId) return { ok: false, error: 'Only the player who drew the +4 can challenge' };
 
-    const { offenderId, prevColor, offenderHandAtPlay } = this.pendingChallenge;
+    const { offenderId, prevColor, offenderHandAtPlay, victimDrawn } = this.pendingChallenge;
     const offender = this.players.find((p) => p.id === offenderId)!;
-    const hadAlternative = offenderHandAtPlay.some((c) => c.id !== undefined && c.color === prevColor && c.value !== 'wild' && c.value !== 'wild4');
+    const challenger = this.players.find((p) => p.id === challengerId)!;
+    const hadAlternative = offenderHandAtPlay.some((c) => c.color === prevColor);
 
     this.pendingChallenge = null;
 
     if (hadAlternative) {
-      offender.hand.push(...this.drawCards(4));
-      this.pushLog(`${challengerId === offenderId ? 'Offender' : 'Challenge'} succeeded: ${offender.name} draws 4 instead.`);
+      const returned = new Set(victimDrawn.map((c) => c.id));
+      challenger.hand = challenger.hand.filter((c) => !returned.has(c.id));
+      this.drawPile.unshift(...victimDrawn);
+      this.giveCards(offender, this.drawCards(4));
+      this.pushLog(`Challenge succeeded: ${offender.name} draws 4 instead.`);
       this.currentPlayerIndex = this.players.findIndex((p) => p.id === challengerId);
+      this.hasDrawnThisTurn = false;
       return { ok: true, success: true };
-    } else {
-      const challenger = this.players.find((p) => p.id === challengerId)!;
-      challenger.hand.push(...this.drawCards(2));
-      this.pushLog(`Challenge failed: ${challenger.name} draws 2 more.`);
-      this.advanceTurn(1);
-      return { ok: true, success: false };
     }
+
+    this.giveCards(challenger, this.drawCards(2));
+    this.pushLog(`Challenge failed: ${challenger.name} draws 2 more.`);
+    return { ok: true, success: false };
   }
 
   getStateForPlayer(playerId: string): { state: GameState; yourHand: Card[] } {
@@ -463,6 +488,7 @@ export class Game {
         ? {
             offenderId: this.pendingChallenge.offenderId,
             offenderName: this.players.find((p) => p.id === this.pendingChallenge!.offenderId)?.name ?? 'Unknown',
+            victimId: this.pendingChallenge.victimId,
           }
         : null,
     };

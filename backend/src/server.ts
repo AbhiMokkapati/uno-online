@@ -176,7 +176,9 @@ io.on('connection', (socket) => {
       socket.emit('error_message', { message: 'Game already in progress' });
       return;
     }
+    rooms.pruneDisconnected(room);
     if (!rooms.canStart(room)) {
+      broadcastRoom(room.code);
       socket.emit('error_message', { message: 'Need 2-8 players to start' });
       return;
     }

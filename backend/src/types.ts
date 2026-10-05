@@ -63,7 +63,7 @@ export interface GameState {
   lastAction: string | null;
   winnerId: string | null;
   log: string[];
-  pendingChallenge: { offenderId: string; offenderName: string } | null;
+  pendingChallenge: { offenderId: string; offenderName: string; victimId: string } | null;
 }
 
 export interface RoomSummary {

@@ -94,6 +94,16 @@ export class RoomManager {
     }
   }
 
+  /** Drop players who closed the tab in the lobby; otherwise they'd be dealt a hand and stall the game on their turn. */
+  pruneDisconnected(room: Room) {
+    if (room.game?.status === 'playing') return;
+    room.players = room.players.filter((p) => p.connected);
+    if (!room.players.some((p) => p.id === room.hostId) && room.players.length > 0) {
+      room.hostId = room.players[0].id;
+      room.players[0].isHost = true;
+    }
+  }
+
   canStart(room: Room): boolean {
     return room.players.length >= MIN_PLAYERS && room.players.length <= MAX_PLAYERS;
   }
