@@ -64,21 +64,34 @@ export function useGame() {
     socket.on('error_message', onError);
     socket.on('game_over', onGameOver);
 
-    const stored = loadSession();
-    if (stored) {
+    // Re-attach this tab to its seat on every (re)connect: after a network blip or a backend restart the
+    // server forgets which socket belongs to the player, so a one-time rejoin on mount isn't enough.
+    const tryRejoin = () => {
+      const stored = loadSession();
+      if (!stored) return;
       socket.emit('rejoin_room', { code: stored.code, playerId: stored.playerId, token: stored.token }, (res: { ok: boolean; error?: string }) => {
         if (res.ok) {
           setCode(stored.code);
           setPlayerId(stored.playerId);
           nameRef.current = stored.name;
-          setPhase('lobby');
+          setPhase((prev) => (prev === 'home' ? 'lobby' : prev));
         } else {
           saveSession(null);
+          setCode(null);
+          setPlayerId(null);
+          setRoom(null);
+          setPlayers([]);
+          setGameState(null);
+          setYourHand([]);
+          setPhase('home');
         }
       });
-    }
+    };
+    socket.on('connect', tryRejoin);
+    if (socket.connected) tryRejoin();
 
     return () => {
+      socket.off('connect', tryRejoin);
       socket.off('room_update', onRoomUpdate);
       socket.off('game_state', onGameState);
       socket.off('error_message', onError);

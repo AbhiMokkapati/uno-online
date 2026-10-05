@@ -67,7 +67,7 @@ export function GameTable({
   }
 
   const canCallOwnUno = me ? me.hand.length === 1 && !me.saidUno : false;
-  const canChallenge = gameState.pendingChallenge !== null && isMyTurn;
+  const canChallenge = gameState.pendingChallenge?.victimId === playerId;
 
   return (
     <div className="game-table">

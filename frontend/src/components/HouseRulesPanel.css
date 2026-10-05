@@ -1,40 +1,41 @@
 .house-rules {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 2px;
   text-align: left;
 }
 .house-rules__row {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  background: rgba(0, 0, 0, 0.2);
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  padding: 10px 12px;
+  gap: 12px;
+  border-radius: 12px;
+  padding: 10px 8px;
   cursor: pointer;
-  transition: border-color 0.15s;
+  transition: background 0.15s;
 }
 .house-rules__row:hover {
-  border-color: var(--brass-dim);
+  background: rgba(255, 255, 255, 0.05);
 }
 .house-rules__row.is-readonly {
   cursor: default;
 }
 .house-rules__row input {
   margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
   accent-color: var(--brass);
 }
 .house-rules__row strong {
   display: block;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
 }
 .house-rules__row small {
   display: block;
   color: var(--ink-faint);
-  font-size: 12px;
+  font-size: 14px;
   margin-top: 2px;
-  line-height: 1.4;
+  line-height: 1.45;
 }

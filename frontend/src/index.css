@@ -1,21 +1,22 @@
 :root {
   color-scheme: dark;
 
-  --felt-0: #1c0f07;
-  --felt-1: #3a2313;
-  --felt-2: #5c3a1f;
-  --ink: #fbede0;
-  --ink-dim: #ddc2a3;
-  --ink-faint: #a3835f;
-  --brass: #dda24a;
-  --brass-bright: #f2c26c;
-  --brass-dim: #7d5527;
-  --line: rgba(221, 162, 74, 0.22);
+  --felt-0: #0f1d6b;
+  --felt-1: #1b2fa8;
+  --felt-2: #2a44c8;
+  --surface: #25399f;
+  --ink: #ffffff;
+  --ink-dim: #dbe2ff;
+  --ink-faint: #b9c5ff;
+  --brass: #ffd23f;
+  --brass-bright: #ffe066;
+  --brass-dim: #b8941f;
+  --line: rgba(255, 255, 255, 0.2);
 
-  --red: #d1453a;
-  --yellow: #e8ab3a;
-  --green: #349960;
-  --blue: #3a76c4;
+  --red: #ff3b30;
+  --yellow: #ffd23f;
+  --green: #12b76a;
+  --blue: #3d8bff;
 
   --font-display: 'Baloo 2', system-ui, sans-serif;
   --font-body: 'Manrope', system-ui, sans-serif;
@@ -33,31 +34,7 @@ body {
   margin: 0;
   min-height: 100svh;
   color: var(--ink);
-  background:
-    radial-gradient(ellipse 820px 520px at 50% 6%, rgba(242, 194, 108, 0.16), transparent 62%),
-    radial-gradient(ellipse 1200px 780px at 50% 22%, var(--felt-2) 0%, var(--felt-1) 50%, var(--felt-0) 82%, #0f0803 100%);
-  background-attachment: fixed;
-  position: relative;
-}
-
-/* soft wood grain: faint horizontal streaks */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.35;
-  mix-blend-mode: overlay;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.012 0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse 1500px 950px at 50% 4%, transparent 50%, rgba(8, 4, 1, 0.6) 100%);
+  background: var(--felt-1);
 }
 
 h1, h2, h3 {
@@ -72,5 +49,5 @@ button {
 
 ::selection {
   background: var(--brass);
-  color: #241505;
+  color: #1a1500;
 }

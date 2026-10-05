@@ -9,8 +9,7 @@
 }
 
 .color-picker {
-  background: linear-gradient(180deg, var(--felt-2), var(--felt-0));
-  border: 1px solid var(--line);
+  background: var(--surface);
   padding: 28px;
   border-radius: 18px;
   text-align: center;

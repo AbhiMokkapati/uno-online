@@ -48,7 +48,17 @@ export function PlayerHand({
               transition={{ type: 'spring', stiffness: 300, damping: 24 }}
               className={`player-hand__card ${canPlay ? 'is-playable' : 'is-locked'}`}
               style={{ zIndex: i }}
+              role="button"
+              tabIndex={canPlay ? 0 : -1}
+              aria-disabled={!canPlay}
+              aria-label={`${card.color === 'wild' ? '' : card.color + ' '}${card.value}`}
               onClick={() => canPlay && onPlay(card)}
+              onKeyDown={(e) => {
+                if (canPlay && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault();
+                  onPlay(card);
+                }
+              }}
             >
               <CardView card={card} size="lg" />
             </motion.div>

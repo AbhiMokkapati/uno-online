@@ -58,7 +58,7 @@
 .uno-card__corner--br { bottom: 6px; right: 8px; transform: rotate(180deg); }
 
 .uno-card--back {
-  background: radial-gradient(circle at 50% 38%, #163f30, #0a2019 75%);
+  background: #16162a;
   border: 3px solid var(--brass, #eee);
 }
 .uno-card__back-mark {
