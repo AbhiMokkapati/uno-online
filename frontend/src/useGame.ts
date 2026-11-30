@@ -38,6 +38,18 @@ export function useGame() {
   const [error, setError] = useState<string | null>(null);
   const [winner, setWinner] = useState<{ winnerId: string; winnerName: string } | null>(null);
   const nameRef = useRef<string>('');
+  const [connected, setConnected] = useState(socket.connected);
+
+  useEffect(() => {
+    const onConnect = () => setConnected(true);
+    const onDisconnect = () => setConnected(false);
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
+    return () => {
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+    };
+  }, []);
 
   useEffect(() => {
     const onRoomUpdate = (payload: { room: RoomSummary; players: PlayerPublic[] }) => {
@@ -184,6 +196,7 @@ export function useGame() {
 
   return {
     phase,
+    connected,
     code,
     playerId,
     room,

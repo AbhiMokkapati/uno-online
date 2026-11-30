@@ -32,10 +32,10 @@ export function Home({
 
       <div className="home__card">
         <div className="home__tabs">
-          <button className={tab === 'create' ? 'is-active' : ''} onClick={() => setTab('create')}>
+          <button className={tab === 'create' ? 'is-active' : ''} aria-pressed={tab === 'create'} onClick={() => setTab('create')}>
             Create game
           </button>
-          <button className={tab === 'join' ? 'is-active' : ''} onClick={() => setTab('join')}>
+          <button className={tab === 'join' ? 'is-active' : ''} aria-pressed={tab === 'join'} onClick={() => setTab('join')}>
             Join game
           </button>
         </div>

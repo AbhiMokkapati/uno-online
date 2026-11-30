@@ -81,7 +81,7 @@ export function GameTable({
         ))}
       </div>
 
-      <div className="game-table__turn-banner">
+      <div className="game-table__turn-banner" role="status">
         {gameState.status === 'finished'
           ? 'Game over'
           : isMyTurn
@@ -137,7 +137,7 @@ export function GameTable({
 
       {winner && (
         <div className="game-table__winner-overlay">
-          <div className="game-table__winner-card">
+          <div className="game-table__winner-card" role="dialog" aria-modal="true" aria-label="Game over">
             <h2>{winner.winnerId === playerId ? 'You win! 🎉' : `${winner.winnerName} wins!`}</h2>
             <div className="game-table__winner-illustration">
               <CardView card={{ id: 'w', color: 'wild', value: 'wild' }} size="lg" />

@@ -13,7 +13,7 @@
   --brass-dim: #b8941f;
   --line: rgba(255, 255, 255, 0.2);
 
-  --red: #ff3b30;
+  --red: #e0281c; /* deep enough for white text at 4.5:1 */
   --yellow: #ffd23f;
   --green: #12b76a;
   --blue: #3d8bff;
@@ -50,4 +50,15 @@ button {
 ::selection {
   background: var(--brass);
   color: #1a1500;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brass-bright);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-table__action--uno {
+    animation: none;
+  }
 }

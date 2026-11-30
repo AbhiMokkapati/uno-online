@@ -9,7 +9,14 @@ function App() {
 
   return (
     <div className="app">
-      {game.error && <div className="app__toast" role="alert">{game.error}</div>}
+      {!game.connected && (
+        <div className="app__connection" role="status">
+          {game.phase === 'home'
+            ? 'Connecting to the game server… the free server can take up to a minute to wake up.'
+            : 'Connection lost. Reconnecting…'}
+        </div>
+      )}
+      {game.error &&<div className="app__toast" role="alert">{game.error}</div>}
 
       {game.phase === 'home' && <Home onCreate={game.createRoom} onJoin={game.joinRoom} />}
 
