@@ -1,6 +1,6 @@
 # Uno Online
 
-Play Uno with friends in the browser — standard rules, optional house rules, and a shareable join code. No accounts, no database: rooms live in server memory for the duration of the game.
+Play Uno with friends in the browser — standard rules, optional house rules, and a shareable join code. No accounts, no database: rooms live in server memory for the duration of the game. Each player gets a private rejoin token, so a refresh or network drop puts them back in their seat; a player who stays offline on their turn is skipped after 30 seconds.
 
 ## Stack
 
@@ -16,13 +16,15 @@ cd backend
 npm install
 npm run dev
 
-# terminal 2 — frontend (http://localhost:5174)
+# terminal 2 — frontend (http://localhost:5173)
 cd frontend
 npm install
 npm run dev
 ```
 
-Copy `.env.example` to `.env`/`.env.local` in each folder if you need to override the defaults (they already point at each other on localhost).
+The defaults already point at each other on localhost. To override them: the frontend reads `frontend/.env.local` (see `frontend/.env.example`); the backend does not load a `.env` file, so set `PORT` / `FRONTEND_URL` in the shell or on Render (see `backend/.env.example` for the names).
+
+Run the game-engine tests with `cd backend && npm test`.
 
 ## House rules
 
@@ -30,9 +32,9 @@ Configurable per room at creation time (host-only after that):
 
 - **Stacking +2 / +4** — chain a Draw 2 onto a Draw 2 (or Wild +4 onto Wild +4) instead of just drawing.
 - **Jump-in** — any player can slap down an identical card out of turn.
-- **7-0 rule** — playing a 7 swaps hands with another player; playing a 0 rotates everyone's hand.
+- **7-0 rule** — playing a 7 swaps hands with the next player; playing a 0 rotates everyone's hand.
 - **Draw until playable** — instead of drawing one card and passing, keep drawing until you can play.
-- **Allow +4 challenges** — the next player can challenge a Wild Draw 4 if they suspect it was illegal.
+- **Allow +4 challenges** — the player hit by a Wild Draw 4 can challenge it if they suspect it was illegal.
 
 ## Deploying
 
@@ -49,7 +51,7 @@ Push this repo to GitHub. Both `backend/` and `frontend/` live in the same repo.
 3. When prompted, set the **`FRONTEND_URL`** environment variable — you won't know the final Vercel URL yet, so set it to a placeholder for now (e.g. `http://localhost:5174`) and come back to update it after step 3.
 4. Deploy. Note the resulting service URL, e.g. `https://uno-backend.onrender.com`.
 
-The free Render plan sleeps after inactivity — the first request after idling takes a few seconds to wake up.
+The free Render plan sleeps after 15 minutes without traffic, and the first visit after that can take up to a minute while it wakes. The frontend shows a "Connecting to the game server…" banner meanwhile.
 
 ### 3. Vercel (frontend)
 
@@ -65,7 +67,7 @@ Go back to Render → your `uno-backend` service → **Environment**, and set `F
 
 ### 5. Before sharing the link publicly
 
-- Replace the placeholder domain in `frontend/index.html` (`canonical`, `og:url`) and `frontend/public/robots.txt` / `sitemap.xml` with your real Vercel (or custom) domain.
+- If you deploy your own copy, replace the domain in `frontend/index.html` (`canonical`, `og:url`) and `frontend/public/robots.txt` / `sitemap.xml` with your real Vercel (or custom) domain.
 - If you attach a custom domain in Vercel, prefer that over the default `*.vercel.app` URL for the public-facing link.
 
 ## Project structure
