@@ -51,6 +51,14 @@ export class RoomManager {
     return room;
   }
 
+  /** True if this socket already holds a seat somewhere; one socket gets one seat, so a single client can't fill MAX_ROOMS. */
+  isSeated(socketId: string): boolean {
+    for (const room of this.rooms.values()) {
+      if (room.players.some((p) => p.socketId === socketId)) return true;
+    }
+    return false;
+  }
+
   /** Drop rooms with nobody connected that have been idle for a while, so memory can't grow without bound. */
   sweepIdleRooms() {
     const now = Date.now();

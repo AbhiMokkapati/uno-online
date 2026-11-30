@@ -200,3 +200,16 @@ test('no skip timer runs when every player is offline', () => {
     assert.equal(game.currentPlayer.id, 'p0');
   });
 });
+
+// --- resource limits ------------------------------------------------------
+
+test('a socket holds at most one seat, and is free again after leaving', () => {
+  const rooms = new RoomManager();
+  assert.equal(rooms.isSeated('sock'), false);
+  const { room, playerId } = rooms.createRoom('Host', {})!;
+  room.players[0].socketId = 'sock';
+  assert.equal(rooms.isSeated('sock'), true, 'server must refuse a second create/join from this socket');
+  assert.equal(rooms.isSeated('other'), false);
+  rooms.leaveRoom(room.code, playerId);
+  assert.equal(rooms.isSeated('sock'), false);
+});

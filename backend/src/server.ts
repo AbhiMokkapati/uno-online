@@ -112,6 +112,7 @@ io.on('connection', (socket) => {
     if (typeof cb !== 'function') return;
     const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
     if (!name) return cb({ ok: false, error: 'Name is required' });
+    if (rooms.isSeated(socket.id)) return cb({ ok: false, error: 'Leave your current room first' });
     const created = rooms.createRoom(name.slice(0, 20), sanitizeHouseRules(payload.houseRules));
     if (!created) return cb({ ok: false, error: 'Server is busy, try again later' });
     const { room, playerId } = created;
@@ -127,6 +128,7 @@ io.on('connection', (socket) => {
     const name = typeof payload?.name === 'string' ? payload.name.trim() : '';
     if (!name) return cb({ ok: false, error: 'Name is required' });
     if (!isStr(payload.code, 10)) return cb({ ok: false, error: 'Room not found' });
+    if (rooms.isSeated(socket.id)) return cb({ ok: false, error: 'Leave your current room first' });
     const result = rooms.joinRoom(payload.code, name.slice(0, 20));
     if (!result.ok) return cb(result);
     const player = result.room.players.find((p) => p.id === result.playerId)!;
