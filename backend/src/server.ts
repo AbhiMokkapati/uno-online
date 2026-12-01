@@ -3,6 +3,7 @@ import { createServer } from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
 import { RoomManager } from './RoomManager.js';
+import { IpLimiter } from './IpLimiter.js';
 import type { ClientToServerEvents, ServerToClientEvents, RoomSummary, HouseRules, Color } from './types.js';
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : 4000;
@@ -100,6 +101,18 @@ function refreshLiveGame(code: string) {
   const room = rooms.getRoom(code);
   if (room?.game?.status === 'playing') broadcastGameState(code);
 }
+
+// With one seat per socket, this caps how many rooms one IP can hold (30 leaves room for a shared office/school NAT).
+const ipLimiter = new IpLimiter(30);
+io.use((socket, next) => {
+  // Render sits behind Cloudflare, which sets this header and overwrites any client-sent value.
+  // Without it (local dev) there is no trustworthy client IP, so no limit applies.
+  const ip = socket.handshake.headers['cf-connecting-ip'];
+  if (typeof ip !== 'string') return next();
+  if (!ipLimiter.acquire(ip)) return next(new Error('Too many connections from your network'));
+  socket.once('disconnect', () => ipLimiter.release(ip));
+  next();
+});
 
 io.on('connection', (socket) => {
   const limiter = { count: 0, reset: 0 };

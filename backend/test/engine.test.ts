@@ -2,6 +2,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, DISCONNECT_SKIP_MS } from '../src/gameEngine.js';
 import { RoomManager } from '../src/RoomManager.js';
+import { IpLimiter } from '../src/IpLimiter.js';
 import { DEFAULT_HOUSE_RULES } from '../src/types.js';
 import type { Card, Color, Player } from '../src/types.js';
 
@@ -212,4 +213,14 @@ test('a socket holds at most one seat, and is free again after leaving', () => {
   assert.equal(rooms.isSeated('other'), false);
   rooms.leaveRoom(room.code, playerId);
   assert.equal(rooms.isSeated('sock'), false);
+});
+
+test('IP limiter refuses connections past the cap and frees a slot on release', () => {
+  const limiter = new IpLimiter(2);
+  assert.ok(limiter.acquire('1.1.1.1'));
+  assert.ok(limiter.acquire('1.1.1.1'));
+  assert.equal(limiter.acquire('1.1.1.1'), false);
+  assert.ok(limiter.acquire('2.2.2.2'), 'other IPs are unaffected');
+  limiter.release('1.1.1.1');
+  assert.ok(limiter.acquire('1.1.1.1'));
 });
